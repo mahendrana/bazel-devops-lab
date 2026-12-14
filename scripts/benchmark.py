@@ -1,60 +1,71 @@
 #!/usr/bin/env python3
-import pathlib
-import shutil
+"""Compare clean, no-op, and incremental rebuild times for Bazel 9 vs CMake+Ninja."""
+
+import os
 import subprocess
 import time
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP_CPP = ROOT / "src" / "app" / "main.cpp"
-CORE_HPP = ROOT / "src" / "core" / "sample.hpp"
+
+def measure(cmd: str) -> float:
+    t0 = time.perf_counter()
+    subprocess.run(cmd, shell=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return time.perf_counter() - t0
 
 
-def run_timed(cmd: list[str], cwd: pathlib.Path = ROOT) -> float:
-    start = time.perf_counter()
-    subprocess.run(cmd, cwd=cwd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return time.perf_counter() - start
+def find_tracked_header() -> str:
+    tracked_headers = subprocess.check_output(
+        ["git", "ls-files", "src/**/*.hpp", "src/*.hpp"], text=True
+    ).splitlines()
+    if not tracked_headers:
+        raise RuntimeError("No tracked C++ headers found under src/")
+    for path in sorted(tracked_headers):
+        if "/filters/" in path or "/telemetry/" in path:
+            return path
+    return sorted(tracked_headers)[0]
 
 
 def main() -> None:
-    orig_app = APP_CPP.read_text()
-    orig_core = CORE_HPP.read_text()
+    target_header = find_tracked_header()
 
-    try:
-        # --- Scenario 1: Clean Build (warm server / configured CMake) ---
-        subprocess.run(["bazel", "clean"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        bazel_clean = run_timed(["bazel", "build", "//..."])
+    # Warm Bazel server & external Bzlmod fetch so we measure build graph execution
+    subprocess.run("bazel fetch //...", shell=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run("bazel clean", shell=True, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-        cmake_build_dir = ROOT / "build-cmake"
-        if cmake_build_dir.exists():
-            shutil.rmtree(cmake_build_dir)
-        cmake_config = run_timed(["cmake", "-S", ".", "-B", "build-cmake", "-G", "Ninja"])
-        ninja_clean = run_timed(["cmake", "--build", "build-cmake"])
+    bazel_clean = measure("bazel build //...")
+    bazel_noop = measure("bazel build //...")
+    with open(target_header, "a", encoding="utf-8") as f:
+        f.write("\n// benchmark touch\n")
+    bazel_inc = measure("bazel build //...")
+    subprocess.run(["git", "checkout", "--", target_header], check=True)
 
-        # --- Scenario 2: No-Op Rebuild ---
-        bazel_noop = run_timed(["bazel", "build", "//..."])
-        ninja_noop = run_timed(["cmake", "--build", "build-cmake"])
+    cmake_clean = measure(
+        "cmake -S . -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && "
+        "cmake --build build-bench -j$(nproc)"
+    )
+    cmake_noop = measure("cmake --build build-bench -j$(nproc)")
+    with open(target_header, "a", encoding="utf-8") as f:
+        f.write("\n// benchmark touch\n")
+    cmake_inc = measure("cmake --build build-bench -j$(nproc)")
+    subprocess.run(["git", "checkout", "--", target_header], check=True)
 
-        # --- Scenario 3: Leaf .cpp Edit (src/app/main.cpp) ---
-        APP_CPP.write_text(orig_app + "\n// benchmark leaf touch\n")
-        bazel_leaf = run_timed(["bazel", "build", "//..."])
-        ninja_leaf = run_timed(["cmake", "--build", "build-cmake"])
+    lines = [
+        "## Build System Benchmark (Ubuntu 24.04 Runner)",
+        "",
+        f"Incremental target header: `{target_header}`",
+        "",
+        "| Build Scenario | Bazel 9 (Bzlmod) | CMake + Ninja |",
+        "| :--- | :---: | :---: |",
+        f"| **Clean Full Build** | `{bazel_clean:.2f}s` | `{cmake_clean:.2f}s` |",
+        f"| **No-Op Incremental Check** | `{bazel_noop:.2f}s` | `{cmake_noop:.2f}s` |",
+        f"| **Single Header Touch Rebuild** | `{bazel_inc:.2f}s` | `{cmake_inc:.2f}s` |",
+    ]
+    report = "\n".join(lines) + "\n"
+    print(report)
 
-        # --- Scenario 4: Root Header Edit (src/core/sample.hpp) ---
-        CORE_HPP.write_text(orig_core + "\n// benchmark header touch\n")
-        bazel_header = run_timed(["bazel", "build", "//..."])
-        ninja_header = run_timed(["cmake", "--build", "build-cmake"])
-
-        print("\n=== Build System Benchmark: Bazel 9 vs. CMake + Ninja ===")
-        print(f"{'Scenario':<32} | {'Bazel 9 (s)':>12} | {'CMake+Ninja (s)':>15}")
-        print("-" * 65)
-        print(f"{'CMake Configure Step':<32} | {'N/A (0.000)':>12} | {cmake_config:>15.3f}")
-        print(f"{'1. Clean Build (warm cache)':<32} | {bazel_clean:>12.3f} | {ninja_clean:>15.3f}")
-        print(f"{'2. No-Op Build':<32} | {bazel_noop:>12.3f} | {ninja_noop:>15.3f}")
-        print(f"{'3. Leaf .cpp Edit (main.cpp)':<32} | {bazel_leaf:>12.3f} | {ninja_leaf:>15.3f}")
-        print(f"{'4. Root Header Edit (sample.hpp)':<32} | {bazel_header:>12.3f} | {ninja_header:>15.3f}")
-    finally:
-        APP_CPP.write_text(orig_app)
-        CORE_HPP.write_text(orig_core)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as summary_file:
+            summary_file.write(report)
 
 
 if __name__ == "__main__":

@@ -62,3 +62,16 @@ jobs:
         run: |
           docker build -t bazel-devops-lab .
           docker run --rm bazel-devops-lab
+
+  build-system-benchmark:
+    name: Benchmark (Bazel 9 vs CMake + Ninja)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Bazelisk & Ninja
+        run: |
+          sudo curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
+          sudo chmod +x /usr/local/bin/bazel
+          sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Run Timing Benchmark & Publish Job Summary
+        run: python3 scripts/benchmark.py

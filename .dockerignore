@@ -3,3 +3,4 @@
 /build-cmake
 __pycache__
 *.pyc
+/build-bench
