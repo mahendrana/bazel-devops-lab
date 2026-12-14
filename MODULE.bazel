@@ -1,0 +1,7 @@
+module(
+    name = "bazel_devops_lab",
+    version = "0.2.0",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "googletest", version = "1.17.0.bcr.2")

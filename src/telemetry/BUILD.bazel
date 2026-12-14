@@ -1,0 +1,15 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "telemetry",
+    srcs = ["aggregator.cpp"],
+    hdrs = ["aggregator.hpp"],
+    visibility = [
+        "//src/app:__pkg__",
+        "//tests:__pkg__",
+    ],
+    deps = [
+        "//src/core",
+        "//src/filters",
+    ],
+)

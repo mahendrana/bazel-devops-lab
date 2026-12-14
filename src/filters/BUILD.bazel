@@ -1,0 +1,15 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "filters",
+    srcs = ["signal_filter.cpp"],
+    hdrs = ["signal_filter.hpp"],
+    visibility = [
+        "//src/app:__pkg__",
+        "//src/telemetry:__pkg__",
+        "//tests:__pkg__",
+    ],
+    deps = [
+        "//src/core",
+    ],
+)

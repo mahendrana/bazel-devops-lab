@@ -1,0 +1,4 @@
+/bazel-*
+/build-cmake/
+__pycache__/
+*.pyc

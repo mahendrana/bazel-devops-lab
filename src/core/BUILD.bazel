@@ -1,0 +1,13 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "core",
+    srcs = ["sample.cpp"],
+    hdrs = ["sample.hpp"],
+    visibility = [
+        "//src/app:__pkg__",
+        "//src/filters:__pkg__",
+        "//src/telemetry:__pkg__",
+        "//tests:__pkg__",
+    ],
+)
