@@ -23,8 +23,8 @@ jobs:
             bazel-${{ runner.os }}-
       - name: Install Bazelisk
         run: |
-          curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
-          chmod +x /usr/local/bin/bazel
+          sudo curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
+          sudo chmod +x /usr/local/bin/bazel
       - name: Build & Run Bazel Tests
         run: bazel test --config=ci //...
 
@@ -48,8 +48,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Bazelisk
         run: |
-          curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
-          chmod +x /usr/local/bin/bazel
+          sudo curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
+          sudo chmod +x /usr/local/bin/bazel
       - name: Run Tests Under ASan + UBSan
         run: bazel test --config=ci --config=asan //...
 
