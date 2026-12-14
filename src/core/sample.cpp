@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <limits>
-#include <numeric>
 #include <stdexcept>
-#include <vector>
 
 namespace lab::core {
 
@@ -12,7 +10,7 @@ RingBuffer::RingBuffer(std::size_t capacity) : capacity_(capacity) {
     if (capacity_ == 0) {
         throw std::invalid_argument("RingBuffer capacity must be > 0");
     }
-    values_ = new double[capacity_]{};
+    values_.resize(capacity_, 0.0);
 }
 
 void RingBuffer::push(const SensorSample& sample) {

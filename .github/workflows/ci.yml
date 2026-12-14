@@ -1,0 +1,64 @@
+name: C++20 Monorepo CI (Bazel 9 & CMake)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  bazel-build-and-test:
+    name: Bazel 9 Build & Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Bazel Repository & Disk Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/bazel
+            ~/.cache/bazelisk
+          key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', '.bazelversion') }}
+          restore-keys: |
+            bazel-${{ runner.os }}-
+      - name: Install Bazelisk
+        run: |
+          curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
+          chmod +x /usr/local/bin/bazel
+      - name: Build & Run Bazel Tests
+        run: bazel test --config=ci //...
+
+  cmake-ninja-parity:
+    name: CMake + Ninja Parity Build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure, Build & Run CTest
+        run: |
+          cmake -S . -B build-cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build-cmake -j$(nproc)
+          ctest --test-dir build-cmake --output-on-failure
+
+  sanitizer-gate:
+    name: AddressSanitizer & UBSan Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bazelisk
+        run: |
+          curl -fsSL https://github.com/bazelbuild/bazelisk/releases/download/v1.25.0/bazelisk-linux-amd64 -o /usr/local/bin/bazel
+          chmod +x /usr/local/bin/bazel
+      - name: Run Tests Under ASan + UBSan
+        run: bazel test --config=ci --config=asan //...
+
+  docker-build-and-smoke-test:
+    name: Multi-Stage Docker Build & Smoke Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & Run Container Image
+        run: |
+          docker build -t bazel-devops-lab .
+          docker run --rm bazel-devops-lab

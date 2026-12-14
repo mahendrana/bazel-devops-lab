@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace lab::core {
 
@@ -27,8 +29,8 @@ private:
     std::size_t capacity_;
     std::size_t head_{0};
     std::size_t count_{0};
-    // Flat storage for cache-friendly statistical scans
-    double* values_{nullptr};
+    // Contiguous RAII storage for cache-friendly statistical scans
+    std::vector<double> values_;
 };
 
 }  // namespace lab::core
