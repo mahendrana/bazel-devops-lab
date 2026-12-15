@@ -93,7 +93,7 @@ pipeline {
               --interactive=false \
               --overwrite=true
 
-            jf rt upload "${ARCHIVE}*" "${ARTIFACTORY_REPO}/bazel-devops-lab/${BUILD_NUMBER}/" \
+            jf rt upload "${ARCHIVE}" "${ARTIFACTORY_REPO}/bazel-devops-lab/${BUILD_NUMBER}/" \
               --build-name="${BUILD_NAME}" \
               --build-number="${BUILD_NUMBER}" \
               --flat=true
