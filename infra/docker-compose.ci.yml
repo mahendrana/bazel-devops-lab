@@ -1,0 +1,79 @@
+services:
+  jenkins-controller:
+    image: jenkins/jenkins:lts
+    container_name: bazel-jenkins-controller
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=true"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    networks:
+      - ci-net
+
+  jenkins-agent:
+    build:
+      context: ..
+      dockerfile: infra/jenkins-agent.Dockerfile
+    container_name: bazel-jenkins-agent
+    restart: unless-stopped
+    environment:
+      JENKINS_AGENT_SSH_PUBKEY: "${JENKINS_AGENT_SSH_PUBKEY}"
+    volumes:
+      - bazel_cache:/home/jenkins/.cache/bazel
+    depends_on:
+      - jenkins-controller
+    networks:
+      - ci-net
+
+  artifactory-db:
+    image: postgres:16-alpine
+    container_name: bazel-artifactory-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: artifactory
+      POSTGRES_USER: artifactory
+      POSTGRES_PASSWORD: artifactory_password
+    volumes:
+      - artifactory_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artifactory -d artifactory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ci-net
+
+  artifactory:
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.90.15
+    container_name: bazel-artifactory-oss
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+    environment:
+      JF_SHARED_DATABASE_TYPE: "postgresql"
+      JF_SHARED_DATABASE_DRIVER: "org.postgresql.Driver"
+      JF_SHARED_DATABASE_URL: "jdbc:postgresql://artifactory-db:5432/artifactory"
+      JF_SHARED_DATABASE_USERNAME: "artifactory"
+      JF_SHARED_DATABASE_PASSWORD: "artifactory_password"
+      JF_SHARED_EXTRAJAVAOPTS: "-Xms512m -Xmx1536m"
+    volumes:
+      - artifactory_data:/var/opt/jfrog/artifactory
+    depends_on:
+      artifactory-db:
+        condition: service_healthy
+    networks:
+      - ci-net
+
+volumes:
+  jenkins_home:
+  bazel_cache:
+  artifactory_data:
+  artifactory_db_data:
+
+networks:
+  ci-net:
+    driver: bridge
