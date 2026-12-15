@@ -32,4 +32,4 @@ RUN curl -fL https://install-cli.jfrog.io | sh
 RUN mkdir -p /home/jenkins/.cache/bazel /home/jenkins/.jfrog && \
     chown -R jenkins:jenkins /home/jenkins/.cache /home/jenkins/.jfrog
 
-USER jenkins
+USER root

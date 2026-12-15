@@ -10,7 +10,7 @@ pipeline {
   }
 
   environment {
-    ARTIFACTORY_URL  = 'http://artifactory:8081/artifactory'
+    ARTIFACTORY_URL  = 'http://artifactory:8082'
     ARTIFACTORY_REPO = 'bazel-devops-releases'
     BUILD_NAME       = 'bazel-devops-lab'
   }
