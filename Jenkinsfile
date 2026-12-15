@@ -9,6 +9,10 @@ pipeline {
     buildDiscarder(logRotator(numToKeepStr: '10'))
   }
 
+  triggers {
+    pollSCM('H/2 * * * *')
+  }
+
   environment {
     ARTIFACTORY_URL  = 'http://artifactory:8082'
     ARTIFACTORY_REPO = 'bazel-devops-releases'

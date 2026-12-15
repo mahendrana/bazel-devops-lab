@@ -27,3 +27,24 @@ ctest --test-dir build-cmake --output-on-failure
 # Multi-stage Docker build & runtime smoke test
 docker build -t bazel-devops-lab .
 docker run --rm bazel-devops-lab
+
+---
+
+## Enterprise CI/CD Lab: Jenkins + JFrog Artifactory
+
+Alongside GitHub Actions, this repository includes a self-hosted, containerized CI/CD stack (`infra/docker-compose.ci.yml`) modeled after enterprise automotive and semiconductor C++ release pipelines:
+
+```text
+GitHub (main)
+   │  (SCM Poll / Webhook)
+   ▼
+Jenkins Controller (jenkins/jenkins:lts, port 8080)
+   │  (SSH over isolated Docker bridge network: ci-net)
+   ▼
+C++ Linux Build Agent (cpp-linux: GCC 14, Bazel 9.3.3, CMake 3.31, Ninja 1.12, JFrog CLI)
+   ├── Stage 1: Toolchain & Environment Verification
+   ├── Stage 2: Bazel 9 Build & GoogleTest Suite (//...)
+   ├── Stage 3: CMake + Ninja Release Build & CTest
+   ├── Stage 4: Sanitizer Quality Gate (-fsanitize=address,undefined)
+   ├── Stage 5: Release Packaging (bazel-devops-lab-<build>-<sha>.tar.gz + SHA-256)
+   └── Stage 6: Binary & Build-Info Promotion ──► JFrog Artifactory OSS (port 8082) + PostgreSQL 16
