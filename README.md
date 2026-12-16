@@ -27,7 +27,7 @@ ctest --test-dir build-cmake --output-on-failure
 # Multi-stage Docker build & runtime smoke test
 docker build -t bazel-devops-lab .
 docker run --rm bazel-devops-lab
-
+```
 ---
 
 ## Enterprise CI/CD Lab: Jenkins + JFrog Artifactory
