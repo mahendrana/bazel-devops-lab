@@ -69,7 +69,7 @@ pipeline {
         sh '''
           rm -rf dist
           mkdir -p dist/bin dist/cmake-bin
-          find -L bazel-bin -type f -executable ! -name "*.so*" ! -path "*runfiles*" ! -path "*_objs*" -exec cp {} dist/bin/ \\; || true
+          find -L bazel-bin -type f -executable ! -name "*.so*" ! -name "*.a" ! -name "*.params" ! -name "*.repo_mapping" ! -path "*runfiles*" ! -path "*_objs*" -exec cp {} dist/bin/ \\; || true
           find build-cmake -maxdepth 1 -type f -executable -exec cp {} dist/cmake-bin/ \\; || true
 
           SHORT_SHA=$(git rev-parse --short HEAD)
