@@ -69,12 +69,12 @@ pipeline {
         sh '''
           rm -rf dist
           mkdir -p dist/bin dist/cmake-bin
-          find bazel-bin -maxdepth 3 -type f -executable ! -name "*.so*" ! -name "*.runfiles*" -exec cp {} dist/bin/ \\; || true
-          find build-cmake -maxdepth 2 -type f -executable ! -name "*.so*" ! -name "CMake*" -exec cp {} dist/cmake-bin/ \\; || true
+          find -L bazel-bin -type f -executable ! -name "*.so*" ! -path "*runfiles*" ! -path "*_objs*" -exec cp {} dist/bin/ \\; || true
+          find build-cmake -maxdepth 1 -type f -executable -exec cp {} dist/cmake-bin/ \\; || true
 
           SHORT_SHA=$(git rev-parse --short HEAD)
           ARCHIVE="bazel-devops-lab-${BUILD_NUMBER}-${SHORT_SHA}.tar.gz"
-          tar -czf "${ARCHIVE}" -C dist .
+          tar -czf "${ARCHIVE}" -C dist bin cmake-bin
           sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
           echo "${ARCHIVE}" > .artifact_name
         '''
